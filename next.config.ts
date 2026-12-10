@@ -27,7 +27,15 @@ const nextConfig: NextConfig = {
   turbopack: {
     rules: {
       "*.{jsx,tsx}": {
-        condition: { not: 'foreign' },
+        condition: {
+          all: [
+            { not: 'foreign' },
+            // The three.js scene renders DOM-free React elements. The tagger's
+            // dashed attributes confuse the react-three-fiber reconciler, so the
+            // 3D folder is left untagged.
+            { not: { path: /src\/components\/scroll\// } },
+          ],
+        },
         loaders: [require.resolve('@ideavo/webpack-tagger')],
       },
     },
