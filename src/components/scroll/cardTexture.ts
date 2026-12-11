@@ -246,6 +246,22 @@ function wrapText(
   return lines.length;
 }
 
+function fitFont(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxSize: number,
+  maxWidth: number,
+  minSize = 40,
+) {
+  let size = maxSize;
+  while (size > minSize) {
+    ctx.font = `800 ${size}px Inter, "Segoe UI", system-ui, sans-serif`;
+    if (ctx.measureText(text).width <= maxWidth) break;
+    size -= 2;
+  }
+  return size;
+}
+
 export function drawCardTexture(data: CardData): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
@@ -292,9 +308,12 @@ export function drawCardTexture(data: CardData): THREE.CanvasTexture {
 
   // title
   ctx.fillStyle = '#f5f7ff';
-  ctx.font = '800 88px Inter, "Segoe UI", system-ui, sans-serif';
+  const titleX = 236;
+  const titleMaxW = 1024 - titleX - 60;
+  const titleSize = fitFont(ctx, data.title, 88, titleMaxW);
+  ctx.font = `800 ${titleSize}px Inter, "Segoe UI", system-ui, sans-serif`;
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(data.title, 236, 178);
+  ctx.fillText(data.title, titleX, 178);
 
   // subtitle
   ctx.fillStyle = 'rgba(198, 210, 240, 0.86)';

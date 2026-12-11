@@ -26,6 +26,7 @@ export default function Canvas3D({
       onCreated={({ gl, scene }) => {
         gl.setClearColor('#04050c', 1);
         scene.fog = new THREE.FogExp2('#05060f', 0.028);
+        (window as unknown as { __scene?: THREE.Scene }).__scene = scene;
       }}
     >
       <Suspense fallback={null}>

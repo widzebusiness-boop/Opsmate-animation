@@ -4,7 +4,7 @@ import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { lerp } from '@/lib/scrollState';
+import { lerp, smoothstep } from '@/lib/scrollState';
 
 export type MascotPose = {
   p: number;
@@ -27,7 +27,7 @@ export type MascotPose = {
   glow: number;
 };
 
-const BUTTON_POS: [number, number, number] = [0.3, 1.6, 0.77];
+const BUTTON_POS: [number, number, number] = [0.45, 1.42, 0.62];
 
 /* eslint-disable prettier/prettier */
 export const POSES: MascotPose[] = [
@@ -343,7 +343,7 @@ function createCapeMaterial() {
             vec3 p = position;
             p.y -= 0.85;
             float hang = 1.0 - uv.y;
-            p.x *= mix(1.0, 0.5, hang * hang);
+            p.x *= mix(1.0, 0.9, hang * hang);
             float w = sin(uv.x * 6.0 + uTime * 2.2) * 0.055 + sin(uv.x * 3.0 - uTime * 1.4) * 0.04;
             p.z += w * hang * uSway;
             p.x += sin(uv.y * 3.4 + uTime * 1.6) * 0.035 * hang * uSway;
@@ -450,6 +450,7 @@ export function Mascot({ progress, reduced }: { progress: { current: number }; r
     const pose = samplePose(p);
     const t = state.clock.elapsedTime;
 
+    root.current.position.x = lerp(0, 4.13, smoothstep(0.66, 0.88, p));
     pelvis.current.position.y = pose.hipY;
     torso.current.rotation.x = pose.lean;
     head.current.rotation.set(pose.headX, pose.headY, pose.headZ);
@@ -633,9 +634,9 @@ export function Mascot({ progress, reduced }: { progress: { current: number }; r
           </group>
 
           {/* cape */}
-          <group ref={cape} position={[0, 0.76, -0.34]}>
+          <group ref={cape} position={[0, 0.72, -0.36]} rotation={[0.12, 0, 0]}>
             <mesh material={capeMat}>
-              <planeGeometry args={[1.2, 1.7, 14, 22]} />
+              <planeGeometry args={[1.5, 1.8, 14, 22]} />
             </mesh>
           </group>
         </group>
@@ -647,17 +648,27 @@ export function Mascot({ progress, reduced }: { progress: { current: number }; r
         ].map((side, i) => (
           <group key={i} position={[side.x, -0.05, 0]}>
             <group ref={side.ref}>
-              <mesh position={[0, -0.27, 0]} castShadow>
-                <capsuleGeometry args={[0.13, 0.36, 8, 16]} />
+              {/* hip joint */}
+              <mesh position={[0, -0.02, 0]} castShadow>
+                <sphereGeometry args={[0.155, 20, 16]} />
+                <primitive object={mats.joint} attach="material" />
+              </mesh>
+              <mesh position={[0, -0.24, 0]} castShadow>
+                <capsuleGeometry args={[0.135, 0.4, 8, 16]} />
                 <primitive object={mats.shell} attach="material" />
               </mesh>
-              <mesh position={[0, -0.27, 0.11]}>
-                <boxGeometry args={[0.1, 0.3, 0.04]} />
+              <mesh position={[0, -0.24, 0.11]}>
+                <boxGeometry args={[0.1, 0.32, 0.04]} />
                 <primitive object={mats.blue} attach="material" />
               </mesh>
               <group ref={side.shin} position={[0, -0.55, 0]}>
+                {/* knee joint */}
+                <mesh position={[0, 0.0, 0]} castShadow>
+                  <sphereGeometry args={[0.115, 16, 12]} />
+                  <primitive object={mats.joint} attach="material" />
+                </mesh>
                 <mesh position={[0, -0.25, 0]} castShadow>
-                  <capsuleGeometry args={[0.11, 0.3, 8, 16]} />
+                  <capsuleGeometry args={[0.11, 0.32, 8, 16]} />
                   <primitive object={mats.shell} attach="material" />
                 </mesh>
                 <mesh position={[0, -0.55, 0.06]}>

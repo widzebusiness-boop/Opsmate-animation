@@ -6,7 +6,7 @@ import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { clamp01, lerp, smoothstep } from '@/lib/scrollState';
 
-const BUTTON_POS = new THREE.Vector3(0.3, 1.54, 0.73);
+const BUTTON_POS = new THREE.Vector3(0.45, 1.3, 0.68);
 const TAP_START = 0.552;
 const TAP_FULL = 0.578;
 
@@ -27,6 +27,28 @@ function makeLabelTexture(text: string, sub: string) {
   ctx.fillStyle = 'rgba(199,214,255,0.85)';
   ctx.font = '600 52px Inter, "Segoe UI", system-ui, sans-serif';
   ctx.fillText(sub, 512, 194);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function makeCapTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 1024, 512);
+  g.addColorStop(0, '#7c3aed');
+  g.addColorStop(0.45, '#4f46e5');
+  g.addColorStop(1, '#0ea5e9');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 512);
+  const sheen = ctx.createLinearGradient(0, 0, 0, 220);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.45)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, 1024, 220);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -70,11 +92,16 @@ export function ActivationButton({
 
   const labelTex = useMemo(() => makeLabelTexture('ACTIVATE OPSMATE', 'Your AI Business Manager'), []);
   const glowTex = useMemo(() => makeGlowTexture(), []);
+  const capTex = useMemo(() => makeCapTexture(), []);
 
-  useEffect(() => () => {
-    labelTex.dispose();
-    glowTex.dispose();
-  }, [labelTex, glowTex]);
+  useEffect(
+    () => () => {
+      labelTex.dispose();
+      glowTex.dispose();
+      capTex.dispose();
+    },
+    [labelTex, glowTex, capTex],
+  );
 
   useFrame((state) => {
     const p = progress.current;
@@ -96,7 +123,7 @@ export function ActivationButton({
 
     const idleGlow = 0.35 + (reduced ? 0 : Math.sin(t * 2.2) * 0.12);
     (glow.current.material as THREE.SpriteMaterial).opacity = vis * (idleGlow + flash * 0.9);
-    glow.current.scale.setScalar(2.4 + flash * 1.6 + (reduced ? 0 : Math.sin(t * 2.2) * 0.12));
+    glow.current.scale.setScalar(1.8 + flash * 1.3 + (reduced ? 0 : Math.sin(t * 2.2) * 0.12));
 
     (halo.current.material as THREE.MeshBasicMaterial).opacity = vis * (0.35 + flash * 0.5);
     halo.current.scale.setScalar(1 + flash * 0.6);
@@ -113,47 +140,56 @@ export function ActivationButton({
     const p2 = pulse.current.material as THREE.MeshBasicMaterial;
     const wave = clamp01((p - TAP_FULL) / 0.35);
     p2.opacity = vis * (1 - wave) * 0.8;
-    pulse.current.scale.setScalar(0.4 + wave * 7);
+    pulse.current.scale.setScalar(0.4 + wave * 6);
   });
 
   return (
     <group ref={group} rotation={[-0.62, 0.06, 0]}>
       {/* base plate */}
-      <RoundedBox args={[1.35, 0.1, 0.95]} radius={0.05} smoothness={3} position={[0, -0.16, 0]}>
-        <meshStandardMaterial color="#0a0f24" roughness={0.2} metalness={0.8} emissive="#1e1b4b" emissiveIntensity={0.6} />
-      </RoundedBox>
-      {/* button cap */}
-      <RoundedBox ref={cap} args={[1.05, 0.16, 0.66]} radius={0.07} smoothness={4} castShadow>
-        <meshPhysicalMaterial
-          color="#1b1f52"
-          roughness={0.08}
-          metalness={0.3}
-          clearcoat={1}
-          clearcoatRoughness={0.05}
-          transparent
-          opacity={0.9}
-          emissive="#4f46e5"
-          emissiveIntensity={1.1}
+      <RoundedBox args={[0.78, 0.07, 0.52]} radius={0.035} smoothness={3} position={[0, -0.09, 0]}>
+        <meshStandardMaterial
+          color="#0a0f24"
+          roughness={0.2}
+          metalness={0.8}
+          emissive="#6d28d9"
+          emissiveIntensity={1.4}
         />
       </RoundedBox>
+      {/* button cap */}
+      <RoundedBox ref={cap} args={[0.70, 0.11, 0.44]} radius={0.05} smoothness={4} castShadow>
+        <meshPhysicalMaterial
+          color="#2a2170"
+          roughness={0.06}
+          metalness={0.25}
+          clearcoat={1}
+          clearcoatRoughness={0.04}
+          emissive="#5b21b6"
+          emissiveIntensity={1.6}
+        />
+      </RoundedBox>
+      {/* gradient top surface */}
+      <mesh position={[0, 0.075, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.66, 0.38]} />
+        <meshBasicMaterial map={capTex} transparent toneMapped={false} />
+      </mesh>
       {/* label on top face */}
-      <mesh position={[0, 0.086, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.98, 0.245]} />
+      <mesh position={[0, 0.079, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.63, 0.157]} />
         <meshBasicMaterial ref={labelMat} map={labelTex} transparent toneMapped={false} />
       </mesh>
       {/* energy rings around the button */}
       <group ref={rings}>
         <mesh ref={ringA}>
-          <torusGeometry args={[0.78, 0.012, 8, 60]} />
+          <torusGeometry args={[0.62, 0.011, 8, 60]} />
           <meshBasicMaterial color="#a78bfa" transparent opacity={0.65} toneMapped={false} />
         </mesh>
         <mesh ref={ringB} scale={0.78}>
-          <torusGeometry args={[0.78, 0.01, 8, 60]} />
+          <torusGeometry args={[0.62, 0.009, 8, 60]} />
           <meshBasicMaterial color="#38bdf8" transparent opacity={0.5} toneMapped={false} />
         </mesh>
       </group>
       {/* glow */}
-      <sprite ref={glow} position={[0, 0.16, 0]} scale={2.4}>
+      <sprite ref={glow} position={[0, 0.13, 0]} scale={1.8}>
         <spriteMaterial
           map={glowTex}
           transparent
@@ -165,7 +201,7 @@ export function ActivationButton({
       </sprite>
       {/* horizontal energy field */}
       <mesh ref={halo} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]}>
-        <circleGeometry args={[1.1, 48]} />
+        <circleGeometry args={[0.85, 48]} />
         <meshBasicMaterial
           map={glowTex}
           transparent
@@ -177,7 +213,7 @@ export function ActivationButton({
       </mesh>
       {/* pulse ring */}
       <mesh ref={pulse} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <ringGeometry args={[0.86, 1, 64]} />
+        <ringGeometry args={[0.7, 0.82, 64]} />
         <meshBasicMaterial
           color="#c4b5fd"
           transparent
@@ -237,26 +273,34 @@ export function EnergyWave({
   useFrame((state) => {
     const p = progress.current;
     const t = state.clock.elapsedTime;
-    const wave = clamp01((p - TAP_FULL) / 0.26);
-    const alive = p > TAP_FULL - 0.01 && p < TAP_FULL + 0.34;
+    const wave = clamp01((p - TAP_FULL) / 0.2);
+    const alive = p > TAP_FULL - 0.01 && p < TAP_FULL + 0.16;
+    const mat = (m: THREE.Mesh) => m.material as THREE.MeshBasicMaterial;
 
     group.current.visible = alive;
-    if (!alive) return;
+    if (!alive) {
+      mat(ring1.current).opacity = 0;
+      mat(ring2.current).opacity = 0;
+      mat(ring3.current).opacity = 0;
+      mat(ground.current).opacity = 0;
+      (points.current.material as THREE.PointsMaterial).opacity = 0;
+      flash.current.intensity = 0;
+      return;
+    }
 
-    const mat = (m: THREE.Mesh) => m.material as THREE.MeshBasicMaterial;
     const r1 = clamp01((p - TAP_FULL) / 0.18);
     const r2 = clamp01((p - TAP_FULL - 0.035) / 0.2);
     const r3 = clamp01((p - TAP_FULL - 0.07) / 0.24);
 
-    ring1.current.scale.setScalar(0.3 + r1 * 5.5);
+    ring1.current.scale.setScalar(0.3 + r1 * 3.2);
     mat(ring1.current).opacity = (1 - r1) * 0.85;
-    ring2.current.scale.setScalar(0.3 + r2 * 7);
+    ring2.current.scale.setScalar(0.3 + r2 * 3.9);
     mat(ring2.current).opacity = (1 - r2) * 0.7;
-    ring3.current.scale.setScalar(0.3 + r3 * 8.5);
+    ring3.current.scale.setScalar(0.3 + r3 * 4.6);
     mat(ring3.current).opacity = (1 - r3) * 0.5;
 
     const gr = clamp01((p - TAP_FULL) / 0.32);
-    ground.current.scale.setScalar(0.4 + gr * 9);
+    ground.current.scale.setScalar(0.4 + gr * 4.6);
     mat(ground.current).opacity = (1 - gr) * 0.55;
 
     flash.current.intensity = 34 * (1 - wave) * (1 - wave) + 2;
@@ -283,8 +327,8 @@ export function EnergyWave({
   });
 
   return (
-    <group ref={group} position={[0.3, 1.54, 0.73]}>
-      <mesh ref={ring1}>
+    <group ref={group} position={[0.45, 1.3, 0.68]}>
+      <mesh ref={ring1} rotation={[Math.PI / 2, 0, 0.35]}>
         <torusGeometry args={[1, 0.022, 10, 90]} />
         <meshBasicMaterial
           color="#c4b5fd"
@@ -306,7 +350,7 @@ export function EnergyWave({
           toneMapped={false}
         />
       </mesh>
-      <mesh ref={ring3} rotation={[0, Math.PI / 2, 0]}>
+      <mesh ref={ring3} rotation={[Math.PI / 2, 0, -0.5]}>
         <torusGeometry args={[1, 0.013, 10, 90]} />
         <meshBasicMaterial
           color="#22d3ee"
@@ -318,7 +362,7 @@ export function EnergyWave({
         />
       </mesh>
       {/* ground shockwave */}
-      <mesh ref={ground} rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.4, 0]}>
+      <mesh ref={ground} rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.2, 0]}>
         <ringGeometry args={[0.94, 1, 96]} />
         <meshBasicMaterial
           color="#7dd3fc"

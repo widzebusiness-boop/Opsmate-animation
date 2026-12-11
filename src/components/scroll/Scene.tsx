@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Grid, Sparkles } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -16,12 +16,12 @@ const CAM_KEYS: CamKey[] = [
   { p: 0.0, pos: [2.7, 2.05, 8.7], target: [2.0, 1.35, 0.2] },
   { p: 0.18, pos: [2.62, 1.98, 8.2], target: [1.9, 1.4, 0.25] },
   { p: 0.34, pos: [2.2, 1.85, 7.2], target: [1.2, 1.45, 0.35] },
-  { p: 0.46, pos: [1.0, 1.8, 5.6], target: [0.5, 1.5, 0.5] },
-  { p: 0.552, pos: [0.42, 1.78, 4.5], target: [0.32, 1.55, 0.62] },
-  { p: 0.6, pos: [0.28, 1.72, 4.15], target: [0.3, 1.5, 0.62] },
-  { p: 0.68, pos: [0.3, 2.0, 8.0], target: [0.3, 1.5, 0.1] },
-  { p: 0.8, pos: [0.26, 2.2, 9.6], target: [0.25, 1.6, 0.0] },
-  { p: 1.0, pos: [0.2, 2.3, 10.4], target: [0.2, 1.6, 0.0] },
+  { p: 0.46, pos: [1.0, 1.8, 6.0], target: [0.5, 1.5, 0.5] },
+  { p: 0.552, pos: [0.5, 1.78, 5.4], target: [0.38, 1.5, 0.6] },
+  { p: 0.6, pos: [0.34, 1.72, 5.1], target: [0.34, 1.45, 0.6] },
+  { p: 0.68, pos: [0.5, 2.1, 8.6], target: [0.5, 1.6, 0.0] },
+  { p: 0.8, pos: [0.4, 2.3, 10.2], target: [0.4, 1.6, 0.0] },
+  { p: 1.0, pos: [0.3, 2.35, 10.8], target: [0.3, 1.6, 0.0] },
 ];
 
 function sampleCamera(p: number) {
@@ -153,10 +153,51 @@ function Lighting({ reduced }: { reduced: boolean }) {
   );
 }
 
+function makeMonitorTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 320;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, 320);
+  g.addColorStop(0, '#0b1436');
+  g.addColorStop(1, '#050a1c');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 320);
+  ctx.fillStyle = 'rgba(239,68,68,0.85)';
+  ctx.fillRect(28, 34, 190, 22);
+  ctx.fillRect(28, 82, 130, 22);
+  ctx.fillRect(28, 130, 210, 22);
+  ctx.fillStyle = 'rgba(56,189,248,0.85)';
+  ctx.fillRect(28, 186, 250, 18);
+  ctx.fillRect(28, 224, 170, 18);
+  ctx.fillStyle = 'rgba(148,163,184,0.55)';
+  ctx.fillRect(300, 40, 170, 14);
+  ctx.fillRect(300, 74, 140, 14);
+  ctx.fillRect(300, 108, 180, 14);
+  ctx.fillRect(300, 142, 110, 14);
+  ctx.strokeStyle = 'rgba(248,113,113,0.9)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(292, 250);
+  ctx.lineTo(330, 190);
+  ctx.lineTo(366, 218);
+  ctx.lineTo(404, 132);
+  ctx.lineTo(452, 172);
+  ctx.stroke();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 function Desk({ reduced }: { reduced: boolean }) {
   const group = useRef<THREE.Group>(null!);
   const mats = useRef<THREE.MeshStandardMaterial[]>([]);
   const glow = useRef<THREE.MeshStandardMaterial>(null!);
+  const screenMat = useRef<THREE.MeshBasicMaterial>(null!);
+  const screenTex = useMemo(() => makeMonitorTexture(), []);
+
+  useEffect(() => () => screenTex.dispose(), [screenTex]);
 
   useFrame((state) => {
     const p = scrollState.p;
@@ -166,6 +207,7 @@ function Desk({ reduced }: { reduced: boolean }) {
       if (m) m.opacity = a;
     });
     glow.current.opacity = a * 0.85;
+    screenMat.current.opacity = a;
     const t = state.clock.elapsedTime;
     if (!reduced) {
       glow.current.emissiveIntensity = 0.8 + Math.sin(t * 2.2) * 0.35 + (1 - smoothstep(0.1, 0.35, p)) * 0.8;
@@ -173,66 +215,154 @@ function Desk({ reduced }: { reduced: boolean }) {
   });
 
   return (
-    <group ref={group} position={[0, 0, 1.0]}>
-      {/* desk top */}
-      <mesh position={[0, 0.74, 0]}>
-        <boxGeometry args={[2.5, 0.08, 1.05]} />
-        <meshStandardMaterial
-          ref={(m) => {
-            if (m) mats.current[0] = m;
-          }}
-          color="#0d1226"
-          roughness={0.25}
-          metalness={0.7}
-          transparent
-          opacity={0}
-        />
-      </mesh>
-      {/* desk edge light */}
-      <mesh position={[0, 0.705, 0.53]}>
-        <boxGeometry args={[2.5, 0.02, 0.02]} />
-        <meshStandardMaterial
-          ref={glow}
-          color="#0b1024"
-          emissive="#38bdf8"
-          emissiveIntensity={1}
-          transparent
-          opacity={0}
-          toneMapped={false}
-        />
-      </mesh>
-      {/* legs */}
-      {[-1.05, 1.05].map((x) => (
-        <mesh key={x} position={[x, 0.37, 0]}>
-          <boxGeometry args={[0.08, 0.74, 0.08]} />
+    <group ref={group}>
+      {/* desk */}
+      <group position={[-1.05, 0, 0.85]}>
+        <mesh position={[0, 0.74, 0]}>
+          <boxGeometry args={[2.5, 0.09, 1.05]} />
           <meshStandardMaterial
             ref={(m) => {
-              if (m) mats.current[1] = m;
+              if (m) mats.current[0] = m;
             }}
+            color="#151b34"
+            roughness={0.32}
+            metalness={0.55}
+            transparent
+            opacity={0}
+          />
+        </mesh>
+        {/* desk edge light */}
+        <mesh position={[0, 0.7, 0.53]}>
+          <boxGeometry args={[2.5, 0.025, 0.025]} />
+          <meshStandardMaterial
+            ref={glow}
             color="#0b1024"
+            emissive="#38bdf8"
+            emissiveIntensity={1}
+            transparent
+            opacity={0}
+            toneMapped={false}
+          />
+        </mesh>
+        {/* desk legs */}
+        {[-1.05, 1.05].map((x) => (
+          <mesh key={x} position={[x, 0.37, 0]}>
+            <boxGeometry args={[0.09, 0.74, 0.09]} />
+            <meshStandardMaterial
+              ref={(m) => {
+                if (m) mats.current[1] = m;
+              }}
+              color="#111731"
+              roughness={0.3}
+              metalness={0.7}
+              transparent
+              opacity={0}
+            />
+          </mesh>
+        ))}
+        {/* monitor */}
+        <mesh position={[-0.72, 1.08, -0.2]} rotation={[-0.26, 0.34, 0]}>
+          <boxGeometry args={[0.82, 0.52, 0.045]} />
+          <meshStandardMaterial
+            ref={(m) => {
+              if (m) mats.current[2] = m;
+            }}
+            color="#0a1024"
+            roughness={0.12}
+            metalness={0.55}
+            emissive="#1e3a8a"
+            emissiveIntensity={1.1}
+            transparent
+            opacity={0}
+          />
+        </mesh>
+        {/* monitor screen */}
+        <mesh position={[-0.72, 1.08, -0.172]} rotation={[-0.26, 0.34, 0]}>
+          <planeGeometry args={[0.76, 0.46]} />
+          <meshBasicMaterial
+            ref={screenMat}
+            map={screenTex}
+            transparent
+            opacity={0}
+            toneMapped={false}
+          />
+        </mesh>
+        <mesh position={[-0.72, 0.82, -0.18]} rotation={[-0.26, 0.34, 0]}>
+          <boxGeometry args={[0.08, 0.3, 0.08]} />
+          <meshStandardMaterial
+            ref={(m) => {
+              if (m) mats.current[3] = m;
+            }}
+            color="#111731"
             roughness={0.3}
             metalness={0.7}
             transparent
             opacity={0}
           />
         </mesh>
-      ))}
-      {/* small monitor */}
-      <mesh position={[-0.55, 1.06, -0.12]} rotation={[-0.22, 0.3, 0]}>
-        <boxGeometry args={[0.8, 0.5, 0.04]} />
-        <meshStandardMaterial
-          ref={(m) => {
-            if (m) mats.current[2] = m;
-          }}
-          color="#070a18"
-          roughness={0.15}
-          metalness={0.6}
-          emissive="#1e3a8a"
-          emissiveIntensity={0.8}
-          transparent
-          opacity={0}
-        />
-      </mesh>
+      </group>
+
+      {/* chair */}
+      <group position={[-0.05, 0, -0.62]}>
+        <mesh position={[0, 0.5, 0]}>
+          <boxGeometry args={[0.95, 0.12, 0.85]} />
+          <meshStandardMaterial
+            ref={(m) => {
+              if (m) mats.current[4] = m;
+            }}
+            color="#141a35"
+            roughness={0.4}
+            metalness={0.45}
+            transparent
+            opacity={0}
+          />
+        </mesh>
+        <mesh position={[0, 0.98, -0.4]} rotation={[-0.12, 0, 0]}>
+          <boxGeometry args={[0.95, 0.95, 0.1]} />
+          <meshStandardMaterial
+            ref={(m) => {
+              if (m) mats.current[5] = m;
+            }}
+            color="#141a35"
+            roughness={0.4}
+            metalness={0.45}
+            transparent
+            opacity={0}
+          />
+        </mesh>
+        <mesh position={[0, 1.2, -0.44]} rotation={[-0.12, 0, 0]}>
+          <boxGeometry args={[0.82, 0.035, 0.02]} />
+          <meshStandardMaterial
+            ref={glow}
+            color="#0b1024"
+            emissive="#6366f1"
+            emissiveIntensity={1.2}
+            transparent
+            opacity={0}
+            toneMapped={false}
+          />
+        </mesh>
+        {[
+          [-0.4, -0.35],
+          [0.4, -0.35],
+          [-0.4, 0.35],
+          [0.4, 0.35],
+        ].map(([x, z], i) => (
+          <mesh key={i} position={[x, 0.25, z]}>
+            <cylinderGeometry args={[0.035, 0.035, 0.5, 10]} />
+            <meshStandardMaterial
+              ref={(m) => {
+                if (m) mats.current[6] = m;
+              }}
+              color="#111731"
+              roughness={0.3}
+              metalness={0.7}
+              transparent
+              opacity={0}
+            />
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 }

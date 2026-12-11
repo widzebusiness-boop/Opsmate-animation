@@ -4,25 +4,30 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { drawLabelTexture } from './cardTexture';
-import { lerp, smoothstep } from '@/lib/scrollState';
+import { clamp01, lerp, smoothstep } from '@/lib/scrollState';
 
 function Label({
   texture,
   width,
   position,
-  opacity,
+  progress,
+  reveal,
 }: {
   texture: THREE.CanvasTexture;
   width: number;
   position: [number, number, number];
-  opacity: number;
+  progress: { current: number };
+  reveal: [number, number];
 }) {
   const mat = useRef<THREE.MeshBasicMaterial>(null!);
+  const mesh = useRef<THREE.Mesh>(null!);
   useFrame(() => {
-    mat.current.opacity = opacity;
+    const a = smoothstep(reveal[0], reveal[1], progress.current);
+    mat.current.opacity = a;
+    mesh.current.visible = a > 0.01;
   });
   return (
-    <mesh position={position}>
+    <mesh ref={mesh} position={position}>
       <planeGeometry args={[width, width / 2]} />
       <meshBasicMaterial ref={mat} map={texture} transparent toneMapped={false} opacity={0} />
     </mesh>
@@ -82,7 +87,7 @@ function Funnel({ progress }: { progress: { current: number } }) {
   ];
 
   return (
-    <group ref={group} position={[-2.55, 1.05, -0.6]}>
+    <group ref={group} position={[-0.55, 0.35, -2.6]} scale={0.8}>
       {stages.map((s, i) => (
         <group key={i}>
           <mesh position={[0, s.y, 0]}>
@@ -112,7 +117,8 @@ function Funnel({ progress }: { progress: { current: number } }) {
             texture={labels[i]}
             width={0.98}
             position={[0.98, s.y, 0.05]}
-            opacity={smoothstep(0.74 + i * 0.03, 0.84 + i * 0.03, progress.current)}
+            progress={progress}
+            reveal={[0.74 + i * 0.03, 0.84 + i * 0.03]}
           />
         </group>
       ))}
@@ -132,8 +138,8 @@ function RevenueChart({ progress }: { progress: { current: number } }) {
   const group = useRef<THREE.Group>(null!);
   const tube = useRef<THREE.Mesh>(null!);
   const material = useRef<THREE.MeshBasicMaterial>(null!);
-  const area = useRef<THREE.Mesh>(null!);
-  const areaMat = useRef<THREE.MeshBasicMaterial>(null!);
+  const bars = useRef<THREE.Mesh[]>([]);
+  const barMats = useRef<THREE.MeshStandardMaterial[]>([]);
   const label = useMemo(
     () => drawLabelTexture('Revenue Growth', ['Illustrative sample data'], '#60a5fa'),
     [],
@@ -142,54 +148,81 @@ function RevenueChart({ progress }: { progress: { current: number } }) {
 
   const curve = useMemo(() => {
     const pts = [
-      new THREE.Vector3(-0.75, -0.42, 0),
-      new THREE.Vector3(-0.25, -0.24, 0),
-      new THREE.Vector3(0.2, 0.05, 0),
-      new THREE.Vector3(0.62, 0.4, 0),
-      new THREE.Vector3(0.9, 0.66, 0),
+      new THREE.Vector3(-0.85, -0.45, 0),
+      new THREE.Vector3(-0.35, -0.3, 0),
+      new THREE.Vector3(0.05, -0.05, 0),
+      new THREE.Vector3(0.45, 0.28, 0),
+      new THREE.Vector3(0.85, 0.62, 0),
     ];
     return new THREE.CatmullRomCurve3(pts);
   }, []);
 
-  const geo = useMemo(() => new THREE.TubeGeometry(curve, 60, 0.028, 10, false), [curve]);
+  const geo = useMemo(() => new THREE.TubeGeometry(curve, 64, 0.045, 12, false), [curve]);
+
+  const BAR_HEIGHTS = [0.22, 0.34, 0.48, 0.62, 0.78, 0.95];
 
   useFrame(() => {
     const p = progress.current;
     const a = smoothstep(0.78, 0.9, p);
     group.current.visible = a > 0.01;
-    group.current.scale.setScalar(lerp(0.85, 1, a));
+    if (!group.current.visible) return;
+    group.current.scale.setScalar(lerp(0.85, 1, a) * 0.8);
     material.current.opacity = a;
-    areaMat.current.opacity = a * 0.28;
+
     const draw = smoothstep(0.8, 0.98, p);
-    if (tube.current) tube.current.geometry.setDrawRange(0, Math.max(60, Math.floor(60 * draw) * 60));
-    if (area.current) area.current.scale.x = lerp(0.2, 1, draw);
+    if (tube.current) {
+      const total = 64 * 12 * 6;
+      tube.current.geometry.setDrawRange(0, Math.max(60, Math.floor(total * draw)));
+    }
+    bars.current.forEach((b, i) => {
+      if (!b) return;
+      const h = BAR_HEIGHTS[i];
+      const local = clamp01((draw - i * 0.09) / 0.18);
+      b.scale.y = Math.max(0.001, local);
+      b.position.y = -0.5 + (h * local) / 2;
+      const m = barMats.current[i];
+      if (m) m.emissiveIntensity = 0.7 + local * 0.8;
+    });
   });
 
   return (
-    <group ref={group} position={[-2.35, 2.5, -1.4]}>
+    <group ref={group} position={[1.85, 0.35, -2.6]} scale={0.8}>
+      {/* backing panel */}
+      <mesh position={[0, 0.05, -0.12]}>
+        <planeGeometry args={[1.72, 1.5]} />
+        <meshBasicMaterial color="#070c1e" transparent opacity={0.72} toneMapped={false} />
+      </mesh>
+      {/* bars */}
+      {BAR_HEIGHTS.map((h, i) => (
+        <mesh
+          key={i}
+          ref={(el) => (bars.current[i] = el!)}
+          position={[-0.75 + i * 0.3, -0.5, 0]}
+          scale={[1, 0.001, 1]}
+        >
+          <boxGeometry args={[0.16, h, 0.16]} />
+          <meshStandardMaterial
+            ref={(m) => {
+              if (m) barMats.current[i] = m;
+            }}
+            color="#1e3a8a"
+            emissive="#3b82f6"
+            emissiveIntensity={0.7}
+            roughness={0.3}
+            metalness={0.4}
+          />
+        </mesh>
+      ))}
+      {/* rising curve */}
       <mesh ref={tube} geometry={geo}>
-        <meshBasicMaterial ref={material} color="#60a5fa" transparent opacity={0} toneMapped={false} />
-      </mesh>
-      <mesh ref={area} position={[0, 0, -0.02]} scale={[1, 1, 1]}>
-        <planeGeometry args={[1.8, 1.2]} />
-        <meshBasicMaterial
-          ref={areaMat}
-          color="#3b82f6"
-          transparent
-          opacity={0}
-          side={THREE.DoubleSide}
-          toneMapped={false}
-        />
-      </mesh>
-      <mesh position={[-0.05, 0, -0.03]}>
-        <planeGeometry args={[1.85, 1.25]} />
-        <meshBasicMaterial color="#0a1024" transparent opacity={0.4} />
+        <meshBasicMaterial ref={material} color="#93c5fd" transparent opacity={0} toneMapped={false} />
       </mesh>
       <Label
         texture={label}
         width={1.35}
-        position={[0, 0.82, 0]}
-        opacity={smoothstep(0.79, 0.89, progress.current)}
+        position={[0, 0.98, 0]}
+        progress={progress}
+        reveal={[0.79, 0.89]}
       />
     </group>
   );
@@ -238,7 +271,7 @@ function Ecosystem({ progress }: { progress: { current: number } }) {
   });
 
   return (
-    <group ref={group} position={[-1.15, 1.15, -1.9]}>
+    <group ref={group} position={[3.3, 0.45, -2.6]} scale={0.8}>
       {lines.map(([i, j], k) => (
         <line key={k}>
           <bufferGeometry
@@ -269,7 +302,8 @@ function Ecosystem({ progress }: { progress: { current: number } }) {
         texture={label}
         width={1.3}
         position={[0, 1.0, 0]}
-        opacity={smoothstep(0.81, 0.91, progress.current)}
+        progress={progress}
+        reveal={[0.81, 0.91]}
       />
     </group>
   );
@@ -296,7 +330,7 @@ function DailyStatus({ progress }: { progress: { current: number } }) {
   });
 
   return (
-    <group ref={group} position={[-0.85, 3.35, -1.6]}>
+    <group ref={group} position={[4.55, 1.15, -2.6]} scale={0.72}>
       <mesh ref={ring} rotation={[0, 0, 0]}>
         <torusGeometry args={[0.42, 0.035, 10, 48]} />
         <meshBasicMaterial color="#4ade80" transparent opacity={0} toneMapped={false} />
@@ -317,8 +351,9 @@ function DailyStatus({ progress }: { progress: { current: number } }) {
       <Label
         texture={label}
         width={1.25}
-        position={[0, -0.72, 0]}
-        opacity={smoothstep(0.87, 0.95, progress.current)}
+        position={[0, -0.78, 0]}
+        progress={progress}
+        reveal={[0.87, 0.95]}
       />
     </group>
   );

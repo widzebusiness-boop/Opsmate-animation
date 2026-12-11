@@ -10,25 +10,25 @@ import { lerp, smoothstep } from '@/lib/scrollState';
 type Vec3 = [number, number, number];
 
 const CHAOS: { pos: Vec3; rot: Vec3 }[] = [
-  { pos: [-1.75, 2.15, -1.1], rot: [0.18, 0.42, -0.14] },
-  { pos: [1.35, 2.55, -1.6], rot: [-0.12, -0.38, 0.16] },
-  { pos: [-1.95, 0.95, 0.35], rot: [0.08, 0.3, 0.1] },
-  { pos: [1.55, 1.05, 0.45], rot: [-0.2, -0.28, -0.12] },
-  { pos: [0.15, 3.15, 0.55], rot: [0.24, -0.16, 0.2] },
-  { pos: [-0.85, 3.25, -1.9], rot: [-0.16, 0.5, -0.1] },
+  { pos: [-1.35, 2.05, -1.0], rot: [0.18, 0.42, -0.14] },
+  { pos: [0.75, 2.45, -1.9], rot: [-0.12, -0.38, 0.16] },
+  { pos: [-1.45, 1.35, -0.6], rot: [0.08, 0.3, 0.1] },
+  { pos: [0.6, 1.0, -0.35], rot: [-0.2, -0.28, -0.12] },
+  { pos: [-0.25, 3.05, 0.45], rot: [0.24, -0.16, 0.2] },
+  { pos: [-0.95, 3.15, -1.9], rot: [-0.16, 0.5, -0.1] },
 ];
 
 const GRID: { pos: Vec3; rot: Vec3 }[] = [
-  { pos: [-0.05, 2.42, -1.8], rot: [0, 0, 0] },
-  { pos: [1.4, 2.42, -1.8], rot: [0, 0, 0] },
-  { pos: [2.85, 2.42, -1.8], rot: [0, 0, 0] },
-  { pos: [-0.05, 1.32, -1.8], rot: [0, 0, 0] },
-  { pos: [1.4, 1.32, -1.8], rot: [0, 0, 0] },
-  { pos: [2.85, 1.32, -1.8], rot: [0, 0, 0] },
+  { pos: [-0.06, 3.5, -1.2], rot: [0, 0, 0] },
+  { pos: [1.32, 3.5, -1.2], rot: [0, 0, 0] },
+  { pos: [2.71, 3.5, -1.2], rot: [0, 0, 0] },
+  { pos: [-0.06, 2.35, -1.2], rot: [0, 0, 0] },
+  { pos: [1.32, 2.35, -1.2], rot: [0, 0, 0] },
+  { pos: [2.71, 2.35, -1.2], rot: [0, 0, 0] },
 ];
 
-const CARD_W = 1.5;
-const CARD_H = 0.85;
+const CARD_W = 1.3;
+const CARD_H = 0.73;
 
 function TaskCard({
   index,
@@ -57,7 +57,7 @@ function TaskCard({
   }, [beforeTex, afterTex]);
 
   const appearStart = 0.015 + index * 0.05;
-  const transformStart = 0.665 + index * 0.022;
+  const transformStart = 0.665 + index * 0.018;
   const transformEnd = transformStart + 0.075;
 
   useFrame((state) => {
@@ -73,10 +73,10 @@ function TaskCard({
     const g = GRID[index];
 
     // interpolated position between chaos layout and organised grid
-    const spread = 1 + chaosPush * 0.85;
+    const spread = 1 + chaosPush * 0.4;
     const cx = c.pos[0] * spread;
     const cy = c.pos[1] + chaosPush * 0.25;
-    const cz = c.pos[2] - chaosPush * 1.6;
+    const cz = c.pos[2] - chaosPush * 1.35;
 
     const px = lerp(cx, g.pos[0], transform) * (compact ? 0.42 : 1);
     const py = lerp(cy, g.pos[1], transform) * (compact ? 0.72 : 1);

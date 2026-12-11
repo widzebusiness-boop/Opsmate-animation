@@ -94,8 +94,7 @@ export default function OpsMateScroll() {
   const railScale = useTransform(mv, [0, 1], [0, 1]);
   const glowOpacity = useTransform(mv, [0.5, 0.58, 0.72], [0, 0.85, 0]);
 
-  const panelBase =
-    'pointer-events-none absolute z-20 max-w-[520px]';
+  const panelBase = 'pointer-events-none absolute z-20 max-w-[460px]';
 
   return (
     <div ref={section} className="relative h-[760vh] w-full bg-[#04050c]">
@@ -137,6 +136,10 @@ export default function OpsMateScroll() {
 
         {/* BEFORE OPSMATE copy */}
         <motion.div
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-[46%] bg-[linear-gradient(to_left,rgba(4,5,12,0.92),rgba(4,5,12,0.55)_45%,transparent)]"
+          style={{ opacity: beforeOpacity }}
+        />
+        <motion.div
           className={`${panelBase} right-[5vw] top-1/2 -translate-y-1/2 text-right ${
             mobile ? 'left-5 right-5 bottom-[6vh] top-auto w-auto translate-y-0 text-center' : ''
           }`}
@@ -145,7 +148,7 @@ export default function OpsMateScroll() {
           <p className="mb-4 text-[11px] font-semibold tracking-[0.45em] text-rose-300/90">
             BEFORE OPSMATE
           </p>
-          <h2 className="text-4xl font-semibold leading-[1.05] text-white md:text-6xl">
+          <h2 className="text-4xl font-semibold leading-[1.05] text-white md:text-5xl">
             Everything depends on you.
           </h2>
           <p className="mt-5 text-base leading-relaxed text-slate-300/85 md:text-lg">
@@ -168,6 +171,10 @@ export default function OpsMateScroll() {
 
         {/* WITH OPSMATE copy */}
         <motion.div
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-[42%] bg-[linear-gradient(to_right,rgba(4,5,12,0.94),rgba(4,5,12,0.6)_45%,transparent)]"
+          style={{ opacity: afterOpacity }}
+        />
+        <motion.div
           className={`${panelBase} left-[5vw] top-1/2 -translate-y-1/2 ${
             mobile ? 'inset-x-5 bottom-[6vh] top-auto w-auto translate-y-0 text-center' : ''
           }`}
@@ -176,7 +183,7 @@ export default function OpsMateScroll() {
           <p className="mb-4 text-[11px] font-semibold tracking-[0.45em] text-emerald-300/90">
             WITH OPSMATE
           </p>
-          <h2 className="text-4xl font-semibold leading-[1.05] text-white md:text-6xl">
+          <h2 className="text-4xl font-semibold leading-[1.05] text-white md:text-[2.7rem]">
             Your AI Business Manager keeps everything moving.
           </h2>
           <p className="mt-5 text-base leading-relaxed text-slate-300/85 md:text-lg">
