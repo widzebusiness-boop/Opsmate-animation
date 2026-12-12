@@ -36,6 +36,7 @@ function supportsWebGL() {
 export default function OpsMateScroll() {
   const section = useRef<HTMLDivElement>(null);
   const mv = useMotionValue(0);
+  const proxyRef = useRef<{ v: number } | null>(null);
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const mobile = useMedia('(max-width: 860px)');
@@ -48,6 +49,7 @@ export default function OpsMateScroll() {
     if (!section.current) return;
     gsap.registerPlugin(ScrollTrigger);
     const proxy = { v: 0 };
+    proxyRef.current = proxy;
     const tween = gsap.to(proxy, {
       v: 1,
       ease: 'none',
@@ -57,10 +59,12 @@ export default function OpsMateScroll() {
         end: 'bottom bottom',
         scrub: 0.55,
         invalidateOnRefresh: true,
+        onUpdate: (self) => setRawProgress(self.progress),
       },
-      onUpdate: () => setRawProgress(proxy.v),
-    });
-    const refresh = () => ScrollTrigger.refresh();
+    });    const refresh = () => ScrollTrigger.refresh();
+    if (process.env.NODE_ENV !== 'production') {
+      (window as unknown as { __scrollState?: typeof scrollState }).__scrollState = scrollState;
+    }
     window.addEventListener('load', refresh);
     const t = window.setTimeout(refresh, 400);
     return () => {
@@ -68,6 +72,7 @@ export default function OpsMateScroll() {
       window.clearTimeout(t);
       tween.scrollTrigger?.kill();
       tween.kill();
+      gsap.killTweensOf(proxyRef.current);
     };
   }, []);
 
@@ -82,8 +87,8 @@ export default function OpsMateScroll() {
   }, [mv]);
 
   /* ---- text panel transforms ---- */
-  const beforeOpacity = useTransform(mv, [0.015, 0.07, 0.33, 0.42], [0, 1, 1, 0]);
-  const beforeY = useTransform(mv, [0.015, 0.12, 0.42], [26, 0, -18]);
+  const beforeOpacity = useTransform(mv, [0.002, 0.05, 0.33, 0.42], [0, 1, 1, 0]);
+  const beforeY = useTransform(mv, [0.002, 0.1, 0.42], [26, 0, -18]);
   const afterOpacity = useTransform(mv, [0.665, 0.75, 0.985, 1], [0, 1, 1, 1]);
   const afterY = useTransform(mv, [0.665, 0.8, 1], [30, 0, 0]);
   const choiceOpacity = useTransform(mv, [0.36, 0.42, 0.5, 0.56], [0, 1, 1, 0]);
@@ -134,8 +139,13 @@ export default function OpsMateScroll() {
           </div>
         )}
 
+        {/* mobile readability scrim */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-[58%] bg-gradient-to-t from-[#04050c] via-[#04050c]/85 to-transparent md:hidden" />
+
         {/* BEFORE OPSMATE copy */}
-        <motion.div
+        {webgl !== false && (
+          <>
+            <motion.div
           className="pointer-events-none absolute inset-y-0 right-0 z-10 w-[46%] bg-[linear-gradient(to_left,rgba(4,5,12,0.92),rgba(4,5,12,0.55)_45%,transparent)]"
           style={{ opacity: beforeOpacity }}
         />
@@ -196,7 +206,9 @@ export default function OpsMateScroll() {
           >
             More Control. Less Stress. More Time to Grow.
           </motion.p>
-        </motion.div>
+            </motion.div>
+          </>
+        )}
 
         {/* scroll hint */}
         <motion.div

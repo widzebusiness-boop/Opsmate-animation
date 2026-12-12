@@ -88,7 +88,7 @@ function Rig({ reduced, mobile }: { reduced: boolean; mobile: boolean }) {
     }
 
     camera.position.lerp(desired, 1 - Math.exp(-8 * delta));
-    target.set(mobile ? 0 : cam.target[0], cam.target[1], cam.target[2]);
+    target.set(mobile ? 0 : cam.target[0], mobile ? cam.target[1] * 0.55 : cam.target[1], cam.target[2]);
     camera.lookAt(target);
   });
   return null;
@@ -397,13 +397,18 @@ export function Scene({ reduced, mobile }: { reduced: boolean; mobile: boolean }
 
       <Desk reduced={reduced} />
 
-      <Mascot progress={progress} reduced={reduced} />
-      <TaskCards progress={progress} reduced={reduced} compact={mobile} />
-      <ActivationButton progress={progress} reduced={reduced} />
-      <EnergyWave progress={progress} reduced={reduced} />
-      <Infographics progress={progress} />
+      <group scale={mobile ? 0.42 : 1} position={[0, 0, 0]}>
+        <Mascot progress={progress} reduced={reduced} mobile={mobile} />
+        <TaskCards progress={progress} reduced={reduced} lift={mobile ? 5.3 : 0} />
+        <ActivationButton progress={progress} reduced={reduced} />
+        <EnergyWave progress={progress} reduced={reduced} />
+      </group>
 
-      {!reduced && <Sparkles count={40} scale={[16, 8, 12]} size={1.1} speed={0.18} color="#93c5fd" opacity={0.18} />}
+      <Infographics progress={progress} mobile={mobile} />
+
+      {!reduced && (
+        <Sparkles count={26} scale={[12, 6, 10]} size={0.3} speed={0.15} color="#93c5fd" opacity={0.3} />
+      )}
     </>
   );
 }

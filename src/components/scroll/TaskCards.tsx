@@ -34,12 +34,12 @@ function TaskCard({
   index,
   progress,
   reduced,
-  compact,
+  lift,
 }: {
   index: number;
   progress: { current: number };
   reduced: boolean;
-  compact: boolean;
+  lift: number;
 }) {
   const group = useRef<THREE.Group>(null!);
   const beforeMat = useRef<THREE.MeshBasicMaterial>(null!);
@@ -75,11 +75,11 @@ function TaskCard({
     // interpolated position between chaos layout and organised grid
     const spread = 1 + chaosPush * 0.4;
     const cx = c.pos[0] * spread;
-    const cy = c.pos[1] + chaosPush * 0.25;
+    const cy = c.pos[1] + lift + chaosPush * 0.25;
     const cz = c.pos[2] - chaosPush * 1.35;
 
-    const px = lerp(cx, g.pos[0], transform) * (compact ? 0.42 : 1);
-    const py = lerp(cy, g.pos[1], transform) * (compact ? 0.72 : 1);
+    const px = lerp(cx, g.pos[0], transform);
+    const py = lerp(cy, g.pos[1] + lift, transform);
     const pz = lerp(cz, g.pos[2], transform);
 
     const idle = reduced ? 0 : 1;
@@ -127,7 +127,7 @@ function TaskCard({
         />
       </RoundedBox>
       {/* edge glow */}
-      <RoundedBox args={[CARD_W * 1.005, CARD_H * 1.005, 0.075]} radius={0.09} smoothness={4}>
+      <RoundedBox args={[CARD_W * 1.035, CARD_H * 1.035, 0.1]} radius={0.1} smoothness={4}>
         <meshStandardMaterial
           ref={glowMat}
           color="#0a0f22"
@@ -155,16 +155,16 @@ function TaskCard({
 export function TaskCards({
   progress,
   reduced,
-  compact,
+  lift = 0,
 }: {
   progress: { current: number };
   reduced: boolean;
-  compact: boolean;
+  lift?: number;
 }) {
   return (
     <group>
       {BEFORE_CARDS.map((_, i) => (
-        <TaskCard key={i} index={i} progress={progress} reduced={reduced} compact={compact} />
+        <TaskCard key={i} index={i} progress={progress} reduced={reduced} lift={lift} />
       ))}
     </group>
   );

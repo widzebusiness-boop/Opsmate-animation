@@ -6,7 +6,7 @@ import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { clamp01, lerp, smoothstep } from '@/lib/scrollState';
 
-const BUTTON_POS = new THREE.Vector3(0.45, 1.3, 0.68);
+const BUTTON_POS = new THREE.Vector3(0.82, 1.2, 0.86);
 const TAP_START = 0.552;
 const TAP_FULL = 0.578;
 
@@ -17,9 +17,15 @@ function makeLabelTexture(text: string, sub: string) {
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, 1024, 256);
   ctx.fillStyle = '#f5f7ff';
-  ctx.font = '900 108px Inter, "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  let size = 108;
+  ctx.font = `900 ${size}px Inter, "Segoe UI", system-ui, sans-serif`;
+  const maxWidth = 940;
+  while (ctx.measureText(text).width > maxWidth && size > 40) {
+    size -= 4;
+    ctx.font = `900 ${size}px Inter, "Segoe UI", system-ui, sans-serif`;
+  }
   ctx.shadowColor = 'rgba(120,180,255,0.9)';
   ctx.shadowBlur = 34;
   ctx.fillText(text, 512, 100);
@@ -52,6 +58,22 @@ function makeCapTexture() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
+  return tex;
+}
+
+function makeParticleTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(220,235,255,0.65)');
+  g.addColorStop(1, 'rgba(180,210,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -144,9 +166,9 @@ export function ActivationButton({
   });
 
   return (
-    <group ref={group} rotation={[-0.62, 0.06, 0]}>
+    <group ref={group} rotation={[0.62, 0.06, 0]}>
       {/* base plate */}
-      <RoundedBox args={[0.78, 0.07, 0.52]} radius={0.035} smoothness={3} position={[0, -0.09, 0]}>
+      <RoundedBox args={[0.64, 0.065, 0.42]} radius={0.03} smoothness={3} position={[0, -0.085, 0]}>
         <meshStandardMaterial
           color="#0a0f24"
           roughness={0.2}
@@ -156,7 +178,7 @@ export function ActivationButton({
         />
       </RoundedBox>
       {/* button cap */}
-      <RoundedBox ref={cap} args={[0.70, 0.11, 0.44]} radius={0.05} smoothness={4} castShadow>
+      <RoundedBox ref={cap} args={[0.56, 0.1, 0.35]} radius={0.045} smoothness={4} castShadow>
         <meshPhysicalMaterial
           color="#2a2170"
           roughness={0.06}
@@ -168,23 +190,23 @@ export function ActivationButton({
         />
       </RoundedBox>
       {/* gradient top surface */}
-      <mesh position={[0, 0.075, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.66, 0.38]} />
+      <mesh position={[0, 0.068, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.52, 0.3]} />
         <meshBasicMaterial map={capTex} transparent toneMapped={false} />
       </mesh>
       {/* label on top face */}
-      <mesh position={[0, 0.079, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.63, 0.157]} />
+      <mesh position={[0, 0.072, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.5, 0.125]} />
         <meshBasicMaterial ref={labelMat} map={labelTex} transparent toneMapped={false} />
       </mesh>
       {/* energy rings around the button */}
       <group ref={rings}>
         <mesh ref={ringA}>
-          <torusGeometry args={[0.62, 0.011, 8, 60]} />
+          <torusGeometry args={[0.5, 0.01, 8, 60]} />
           <meshBasicMaterial color="#a78bfa" transparent opacity={0.65} toneMapped={false} />
         </mesh>
         <mesh ref={ringB} scale={0.78}>
-          <torusGeometry args={[0.62, 0.009, 8, 60]} />
+          <torusGeometry args={[0.5, 0.008, 8, 60]} />
           <meshBasicMaterial color="#38bdf8" transparent opacity={0.5} toneMapped={false} />
         </mesh>
       </group>
@@ -201,7 +223,7 @@ export function ActivationButton({
       </sprite>
       {/* horizontal energy field */}
       <mesh ref={halo} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]}>
-        <circleGeometry args={[0.85, 48]} />
+        <circleGeometry args={[0.68, 48]} />
         <meshBasicMaterial
           map={glowTex}
           transparent
@@ -213,7 +235,7 @@ export function ActivationButton({
       </mesh>
       {/* pulse ring */}
       <mesh ref={pulse} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <ringGeometry args={[0.7, 0.82, 64]} />
+        <ringGeometry args={[0.55, 0.65, 64]} />
         <meshBasicMaterial
           color="#c4b5fd"
           transparent
@@ -249,6 +271,8 @@ export function EnergyWave({
   const velocities = useRef<Float32Array>(new Float32Array(PARTICLE_COUNT * 3));
 
   const count = reduced ? 160 : PARTICLE_COUNT;
+  const particleTex = useMemo(() => makeParticleTexture(), []);
+  useEffect(() => () => particleTex.dispose(), [particleTex]);
 
   const seeds = useMemo(() => {
     const dirs: Float32Array = new Float32Array(count * 3);
@@ -265,7 +289,7 @@ export function EnergyWave({
       dirs[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
       dirs[i * 3 + 1] = Math.cos(phi) * r * 0.8 + 0.12;
       dirs[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r;
-      speeds[i] = 1.4 + rnd() * 3.6;
+      speeds[i] = 1.0 + rnd() * 2.2;
     }
     return { dirs, speeds };
   }, [count]);
@@ -315,7 +339,7 @@ export function EnergyWave({
       const travel = spread * s;
       const swirl = (reduced ? 0 : 1) * Math.sin(t * 2 + i) * 0.05 * spread;
       arr[i * 3] = d[i * 3] * travel + swirl;
-      arr[i * 3 + 1] = d[i * 3 + 1] * travel + 1.45 - spread * spread * 0.9;
+      arr[i * 3 + 1] = d[i * 3 + 1] * travel + 0.55 - spread * spread * 0.45;
       arr[i * 3 + 2] = d[i * 3 + 2] * travel;
       vel[i] = s;
     }
@@ -323,11 +347,11 @@ export function EnergyWave({
     geo.attributes.position.needsUpdate = true;
     const pmat = points.current.material as THREE.PointsMaterial;
     pmat.opacity = (1 - wave) * 0.9;
-    pmat.size = 0.055 + (1 - wave) * 0.03;
+    pmat.size = 0.04 + (1 - wave) * 0.03;
   });
 
   return (
-    <group ref={group} position={[0.45, 1.3, 0.68]}>
+    <group ref={group} position={[0.82, 1.2, 0.86]}>
       <mesh ref={ring1} rotation={[Math.PI / 2, 0, 0.35]}>
         <torusGeometry args={[1, 0.022, 10, 90]} />
         <meshBasicMaterial
@@ -383,6 +407,7 @@ export function EnergyWave({
         </bufferGeometry>
         <pointsMaterial
           size={0.06}
+          map={particleTex}
           color="#dbeafe"
           transparent
           opacity={0.9}

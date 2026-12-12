@@ -34,7 +34,7 @@ function Label({
   );
 }
 
-function Funnel({ progress }: { progress: { current: number } }) {
+function Funnel({ progress, mobile }: { progress: { current: number }; mobile: boolean }) {
   const group = useRef<THREE.Group>(null!);
   const dots = useRef<THREE.Group>(null!);
   const reveal = useRef(0);
@@ -65,7 +65,7 @@ function Funnel({ progress }: { progress: { current: number } }) {
     const a = smoothstep(0.72, 0.84, p);
     group.current.visible = a > 0.01;
     if (!group.current.visible) return;
-    group.current.scale.setScalar(lerp(0.7, 1, a));
+    group.current.scale.setScalar(lerp(0.7, 1, a) * (mobile ? 0.45 : 1));
 
     const t = state.clock.elapsedTime;
     dotMeshes.forEach((d, i) => {
@@ -87,7 +87,11 @@ function Funnel({ progress }: { progress: { current: number } }) {
   ];
 
   return (
-    <group ref={group} position={[-0.55, 0.35, -2.6]} scale={0.8}>
+    <group
+      ref={group}
+      position={mobile ? [-0.35, 2.5, -2.6] : [-0.55, 0.35, -2.6]}
+      scale={0.8}
+    >
       {stages.map((s, i) => (
         <group key={i}>
           <mesh position={[0, s.y, 0]}>
@@ -134,7 +138,7 @@ function Funnel({ progress }: { progress: { current: number } }) {
   );
 }
 
-function RevenueChart({ progress }: { progress: { current: number } }) {
+function RevenueChart({ progress, mobile }: { progress: { current: number }; mobile: boolean }) {
   const group = useRef<THREE.Group>(null!);
   const tube = useRef<THREE.Mesh>(null!);
   const material = useRef<THREE.MeshBasicMaterial>(null!);
@@ -166,7 +170,7 @@ function RevenueChart({ progress }: { progress: { current: number } }) {
     const a = smoothstep(0.78, 0.9, p);
     group.current.visible = a > 0.01;
     if (!group.current.visible) return;
-    group.current.scale.setScalar(lerp(0.85, 1, a) * 0.8);
+    group.current.scale.setScalar(lerp(0.85, 1, a) * 0.8 * (mobile ? 0.56 : 1));
     material.current.opacity = a;
 
     const draw = smoothstep(0.8, 0.98, p);
@@ -186,7 +190,11 @@ function RevenueChart({ progress }: { progress: { current: number } }) {
   });
 
   return (
-    <group ref={group} position={[1.85, 0.35, -2.6]} scale={0.8}>
+    <group
+      ref={group}
+      position={mobile ? [-0.35, 1.85, -2.6] : [1.85, 0.35, -2.6]}
+      scale={0.8}
+    >
       {/* backing panel */}
       <mesh position={[0, 0.05, -0.12]}>
         <planeGeometry args={[1.72, 1.5]} />
@@ -237,7 +245,7 @@ const NODES = [
   { x: -0.68, y: -0.34, label: 'Team Tasks' },
 ];
 
-function Ecosystem({ progress }: { progress: { current: number } }) {
+function Ecosystem({ progress, mobile }: { progress: { current: number }; mobile: boolean }) {
   const group = useRef<THREE.Group>(null!);
   const nodeRefs = useRef<THREE.Mesh[]>([]);
   const label = useMemo(
@@ -271,7 +279,11 @@ function Ecosystem({ progress }: { progress: { current: number } }) {
   });
 
   return (
-    <group ref={group} position={[3.3, 0.45, -2.6]} scale={0.8}>
+    <group
+      ref={group}
+      position={mobile ? [-0.35, 0.9, -2.6] : [3.3, 0.45, -2.6]}
+      scale={0.8}
+    >
       {lines.map(([i, j], k) => (
         <line key={k}>
           <bufferGeometry
@@ -309,7 +321,7 @@ function Ecosystem({ progress }: { progress: { current: number } }) {
   );
 }
 
-function DailyStatus({ progress }: { progress: { current: number } }) {
+function DailyStatus({ progress, mobile }: { progress: { current: number }; mobile: boolean }) {
   const group = useRef<THREE.Group>(null!);
   const ring = useRef<THREE.Mesh>(null!);
   const label = useMemo(
@@ -330,7 +342,11 @@ function DailyStatus({ progress }: { progress: { current: number } }) {
   });
 
   return (
-    <group ref={group} position={[4.55, 1.15, -2.6]} scale={0.72}>
+    <group
+      ref={group}
+      position={mobile ? [1.15, 1.9, -2.6] : [-0.55, 0.08, 1.15]}
+      scale={0.45}
+    >
       <mesh ref={ring} rotation={[0, 0, 0]}>
         <torusGeometry args={[0.42, 0.035, 10, 48]} />
         <meshBasicMaterial color="#4ade80" transparent opacity={0} toneMapped={false} />
@@ -351,7 +367,7 @@ function DailyStatus({ progress }: { progress: { current: number } }) {
       <Label
         texture={label}
         width={1.25}
-        position={[0, -0.78, 0]}
+        position={[0, 0.78, 0]}
         progress={progress}
         reveal={[0.87, 0.95]}
       />
@@ -359,13 +375,19 @@ function DailyStatus({ progress }: { progress: { current: number } }) {
   );
 }
 
-export function Infographics({ progress }: { progress: { current: number } }) {
+export function Infographics({
+  progress,
+  mobile,
+}: {
+  progress: { current: number };
+  mobile: boolean;
+}) {
   return (
     <group>
-      <Funnel progress={progress} />
-      <RevenueChart progress={progress} />
-      <Ecosystem progress={progress} />
-      <DailyStatus progress={progress} />
+      <Funnel progress={progress} mobile={mobile} />
+      <RevenueChart progress={progress} mobile={mobile} />
+      <Ecosystem progress={progress} mobile={mobile} />
+      <DailyStatus progress={progress} mobile={mobile} />
     </group>
   );
 }

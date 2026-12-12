@@ -27,7 +27,7 @@ export type MascotPose = {
   glow: number;
 };
 
-const BUTTON_POS: [number, number, number] = [0.45, 1.42, 0.62];
+const BUTTON_POS: [number, number, number] = [0.82, 1.32, 0.8];
 
 /* eslint-disable prettier/prettier */
 export const POSES: MascotPose[] = [
@@ -368,7 +368,15 @@ function createCapeMaterial() {
   );
 }
 
-export function Mascot({ progress, reduced }: { progress: { current: number }; reduced: boolean }) {
+export function Mascot({
+  progress,
+  reduced,
+  mobile,
+}: {
+  progress: { current: number };
+  reduced: boolean;
+  mobile: boolean;
+}) {
   const root = useRef<THREE.Group>(null!);
   const pelvis = useRef<THREE.Group>(null!);
   const torso = useRef<THREE.Group>(null!);
@@ -450,7 +458,7 @@ export function Mascot({ progress, reduced }: { progress: { current: number }; r
     const pose = samplePose(p);
     const t = state.clock.elapsedTime;
 
-    root.current.position.x = lerp(0, 4.13, smoothstep(0.66, 0.88, p));
+    root.current.position.x = lerp(0, mobile ? 2.6 : 4.13, smoothstep(0.66, 0.88, p));
     pelvis.current.position.y = pose.hipY;
     torso.current.rotation.x = pose.lean;
     head.current.rotation.set(pose.headX, pose.headY, pose.headZ);
